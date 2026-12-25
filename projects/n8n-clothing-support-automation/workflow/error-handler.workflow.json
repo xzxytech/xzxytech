@@ -1,0 +1,60 @@
+{
+  "name": "Clothing Support — Error Handler (DEMO)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-alert-webhook",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow: $json.workflow.name, error: $json.execution.error.message, execution_url: $json.execution.url }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "e2",
+      "name": "Alert Ops (replace URL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "disabled": true,
+      "notes": "DISABLED in the demo. Point at Slack/Discord/Feishu/e-mail alerting, then set this as the main workflow's Error Workflow."
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert Ops (replace URL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "demo"
+    }
+  ]
+}

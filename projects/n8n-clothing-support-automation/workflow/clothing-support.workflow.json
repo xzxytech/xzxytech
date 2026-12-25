@@ -1,0 +1,292 @@
+{
+  "name": "Clothing Support Automation (DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clothing-support",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1",
+      "name": "Channel Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "notes": "Point Instagram / webchat / helpdesk webhooks here. Verify the provider signature before enabling in production."
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nif (!body.text || !body.message_id) {\n  throw new Error('payload must include text and message_id');\n}\nconst crypto = require('crypto');\nconst idempotency_key = crypto.createHash('sha256')\n  .update(`${body.channel}:${body.conversation_id}:${body.message_id}`)\n  .digest('hex').slice(0, 24);\nreturn [{ json: { channel: body.channel ?? 'unknown',\n  conversation_id: body.conversation_id ?? 'unknown',\n  message_id: body.message_id, text: String(body.text),\n  idempotency_key, received_at: new Date().toISOString() } }];"
+      },
+      "id": "a2",
+      "name": "Normalize + Idempotency Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "notes": "Rejects malformed payloads; the idempotency key makes webhook retries safe."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mirrors src/support_router.py — keep the two in sync; the Python version\n// is the unit-tested source of truth for these rules.\nconst RULES = {\n  human_request: [['talk to a human',1],['real person',1]],\n  complaint: [['refund',0.9],['chargeback',1],['damaged',0.8]],\n  order_status: [['where is my order',1],['tracking',0.8]],\n  returns_exchange: [['return',0.8],['exchange',0.8],['send it back',0.9]],\n  sizing: [['does it run small',1],['size',0.7],['sizing',0.9]],\n  shipping: [['shipping cost',1],['delivery time',0.9]],\n  product_info: [['material',0.8],['fabric',0.8],['in stock',0.8]],\n};\nconst ANSWERS = {\n  sizing: 'Our tees run true to size with a relaxed fit. Between sizes? Size down for a regular fit.',\n  returns_exchange: 'Unworn items can be returned or exchanged within 30 days via the returns link in your order e-mail.',\n  shipping: 'Standard delivery is 3-5 business days, free over $75. Express is 1-2 business days.',\n  product_info: 'This style is 220gsm organic cotton with elastane for shape retention.',\n  // order_status is intentionally absent: it is only answered after the\n  // order-API lookup node verifies a real status (see README guardrails).\n};\nconst msg = $input.first().json;\nconst text = (msg.text || '').toLowerCase();\nlet best = { intent: 'unknown', confidence: 0 };\nfor (const [intent, rules] of Object.entries(RULES)) {\n  for (const [phrase, weight] of rules) {\n    if (text.includes(phrase) && weight > best.confidence) best = { intent, confidence: weight };\n  }\n}\nconst alwaysEscalate = ['complaint', 'human_request'].includes(best.intent);\nconst reply = ANSWERS[best.intent] || null;\nconst auto = !alwaysEscalate && best.confidence >= 0.7 && reply !== null;\nreturn [{ json: { ...msg, intent: best.intent, confidence: best.confidence,\n  action: auto ? 'auto_reply' : 'human_handoff',\n  reply: auto ? reply : null,\n  reason: alwaysEscalate ? best.intent + ' always escalates'\n        : auto ? 'approved answer, confidence sufficient'\n        : 'low confidence or no approved answer' } }];"
+      },
+      "id": "a3",
+      "name": "Classify Intent + Apply Guardrails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        300
+      ],
+      "notes": "Money/anger/human requests always escalate. Order status is never answered without a verified order-API lookup."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "auto_reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a4",
+      "name": "Auto-reply allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        940,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-channel-api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $json.conversation_id, text: $json.reply, idempotency_key: $json.idempotency_key }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a5",
+      "name": "Send Auto Reply (channel API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        180
+      ],
+      "disabled": true,
+      "notes": "DISABLED in the demo. Replace the URL/credentials with the real channel API, then enable."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-helpdesk-api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $json.conversation_id, intent: $json.intent, reason: $json.reason, priority: $json.intent === 'complaint' ? 'high' : 'normal' }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a6",
+      "name": "Create Human Handoff Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        420
+      ],
+      "disabled": true,
+      "notes": "DISABLED in the demo. Point at Zendesk/Gorgias/Front/etc. Complaints are created as high priority."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "logged_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "intent",
+              "value": "={{ $json.intent }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "action",
+              "value": "={{ $json.action }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "reason",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "idempotency_key",
+              "value": "={{ $json.idempotency_key }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7",
+      "name": "Audit Log Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        300
+      ],
+      "notes": "Swap this Set node for Google Sheets / Postgres / your log store. Message text is deliberately not logged here; redact PII first if you add it."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, action: $json.action, intent: $json.intent }) }}",
+        "options": {}
+      },
+      "id": "a8",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1640,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Channel Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize + Idempotency Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize + Idempotency Key": {
+      "main": [
+        [
+          {
+            "node": "Classify Intent + Apply Guardrails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Intent + Apply Guardrails": {
+      "main": [
+        [
+          {
+            "node": "Auto-reply allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-reply allowed?": {
+      "main": [
+        [
+          {
+            "node": "Send Auto Reply (channel API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Human Handoff Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Auto Reply (channel API)": {
+      "main": [
+        [
+          {
+            "node": "Audit Log Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Human Handoff Ticket": {
+      "main": [
+        [
+          {
+            "node": "Audit Log Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Log Record": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "demo"
+    },
+    {
+      "name": "customer-support"
+    }
+  ]
+}
