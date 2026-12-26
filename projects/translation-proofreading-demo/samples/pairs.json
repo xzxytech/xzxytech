@@ -1,0 +1,29 @@
+{
+  "note": "All source texts written for this demo. Synthetic, not client work.",
+  "segments": [
+    {"id":"zh-1","pair":"en-zh","source":"Your order {order_id} ships within 3 business days. Free returns within 30 days.",
+     "draft":"您的订单将在5个工作日内发货。30天内免费退货。",
+     "proofread":"您的订单 {order_id} 将在3个工作日内发货，30天内可免费退货。",
+     "note":"Restored lost {order_id} placeholder; fixed 5 back to 3 days."},
+    {"id":"zh-2","pair":"en-zh","source":"This bottle keeps drinks cold for 24 hours and fits a standard cup holder.",
+     "draft":"这个瓶子能让饮料保冷24小时，适合标准杯架。",
+     "proofread":"这款保温杯可保冷24小时，杯身适配标准汽车杯架。",
+     "note":"Glossary term bottle=保温杯; cup holder clarified as car cup holder."},
+    {"id":"es-1","pair":"en-es","source":"Save 20% on orders over $50 until Sunday. Use code SAVE20 at checkout.",
+     "draft":"Ahorra un 25% en pedidos superiores a 50 $ hasta el domingo. Usa el código SAVE20 al pagar.",
+     "proofread":"Ahorra un 20% en pedidos superiores a 50 $ hasta el domingo. Usa el código SAVE20 al finalizar la compra.",
+     "note":"Fixed 25% back to 20%; checkout rendered naturally, code untouched."},
+    {"id":"es-2","pair":"en-es","source":"The workshop includes materials, lunch, and a certificate for {name}.",
+     "draft":"El taller incluye materiales, almuerzo y un certificado.",
+     "proofread":"El taller incluye materiales, almuerzo y un certificado a nombre de {name}.",
+     "note":"Restored lost {name} placeholder."},
+    {"id":"pt-1","pair":"en-pt","source":"Delivery takes 2 to 4 business days in Lisbon and Porto.",
+     "draft":"A entrega demora de 2 a 4 dias úteis em Lisboa e no Porto.",
+     "proofread":"A entrega demora de 2 a 4 dias úteis em Lisboa e no Porto.",
+     "note":"Clean segment, no change needed. Proper names localized correctly."},
+    {"id":"pt-2","pair":"en-pt","source":"Please charge the battery for 2 hours before first use.",
+     "draft":"Carregue a bateria por 3 horas antes do primeiro uso.",
+     "proofread":"Carregue a bateria durante 2 horas antes da primeira utilização.",
+     "note":"Fixed 3 hours back to 2; more natural phrasing for pt-PT."}
+  ]
+}

@@ -1,0 +1,9 @@
+supplier,category,market,city,moq,price_low_cny,price_high_cny,lead_days,risk_note
+Supplier A (synthetic),phone cases,Huaqiangbei,Shenzhen,100,3.2,5.0,7,prices move with material cost
+Supplier B (synthetic),phone cases,Huaqiangbei,Shenzhen,500,2.6,4.1,10,MOQ high for a first test order
+Supplier C (synthetic),phone cases,seg electronics market,Shenzhen,50,3.8,5.6,5,small stall; verify stock on site
+Supplier D (synthetic),LED strips,Guzhen lighting market,Zhongshan,200,8.0,12.5,12,certification copies not yet seen
+Supplier E (synthetic),LED strips,Huaqiangbei,Shenzhen,100,9.5,14.0,7,retail-leaning pricing
+Supplier F (synthetic),kitchen gadgets,Yiwu small commodities,Yiwu,300,4.0,7.5,15,far from Shenzhen; extra travel day
+Supplier G (synthetic),kitchen gadgets,Nanyou clothing/accessories,Shenzhen,100,5.5,8.0,9,category fit is partial
+Supplier H (synthetic),kitchen gadgets,Guangzhou wholesale district,Guangzhou,200,4.6,7.0,11,confirm export packing on site

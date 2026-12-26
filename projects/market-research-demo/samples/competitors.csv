@@ -1,0 +1,9 @@
+brand,price_usd,rating,reviews,shipping_days,subscription,free_returns
+Brand A (synthetic),24.99,4.5,3200,3,yes,yes
+Brand B (synthetic),19.99,4.2,8500,5,no,yes
+Brand C (synthetic),34.99,4.7,1200,2,yes,yes
+Brand D (synthetic),14.99,3.9,15000,7,no,no
+Brand E (synthetic),27.50,4.4,640,4,yes,no
+Brand F (synthetic),44.99,4.8,480,2,yes,yes
+Brand G (synthetic),21.99,4.1,2100,6,no,yes
+Brand H (synthetic),29.99,4.6,3900,3,yes,yes
