@@ -5,8 +5,9 @@ Why the demo is built the way it is — the trade-offs a reviewer should check.
 ## Rules in code, not only in workflow nodes
 
 n8n Code nodes are hard to unit-test. The routing rules therefore also exist
-as `src/support_router.py` with 17 tests, and the workflow's classify node
-mirrors them. When a rule changes, the test suite says exactly which
+as `src/support_router.py` with 19 tests, including a parity test that
+runs the workflow's classify node against the Python reference on the
+same messages. When a rule changes, the test suite says exactly which
 behaviours moved. In a client project this is what prevents "we tweaked the
 bot and it started answering refund requests".
 
@@ -14,8 +15,10 @@ bot and it started answering refund requests".
 
 Most support-automation demos optimise the auto-reply rate. This one
 optimises the opposite: every auto-reply must be defensible. Complaints,
-refund demands and human requests escalate at any confidence, because a wrong
-automated answer there costs more than a slow human one. The 60% auto-reply
+refund demands and human requests escalate at any confidence and outrank
+every auto-reply intent -- "Does it run small? I want a refund" must reach
+a person, not receive a sizing answer -- because a wrong automated answer
+there costs more than a slow human one. The 60% auto-reply
 rate on the synthetic set is a consequence, not a target.
 
 ## Order status is gated twice

@@ -2,7 +2,8 @@
 
 A guard-railed customer-support automation for a clothing store: an importable
 **n8n workflow** plus a **unit-tested Python reference implementation** of the
-same routing rules.
+same routing rules. The one deliberate difference: the workflow withholds
+order-status answers until a real order-API lookup node is wired in.
 
 > **Honest scope:** this is a self-built demo with synthetic data. It is not
 > client work and contains no real store data or results. It exists to show
@@ -36,13 +37,14 @@ The same decision logic lives in two places, on purpose:
 | Error workflow | `workflow/error-handler.workflow.json` | Alerts ops on any failure instead of failing silently |
 | Python reference | `src/support_router.py` | The routing rules as testable code — the source of truth the workflow mirrors |
 | Knowledge base | `data/knowledge_base.json` | Approved answers only; no entry, no auto-reply |
-| Tests | `tests/test_support_router.py` | 17 unit tests over classification, escalation and PII redaction |
+| Tests | `tests/` | 19 tests: routing rules plus Python/n8n workflow parity |
 
 ## Guardrails (the point of the demo)
 
 1. **Money and anger always escalate.** Refunds, chargebacks, damaged items,
-   complaints and "talk to a human" go straight to a person, however
-   confident the classifier is.
+   complaints and "talk to a human" go straight to a person. Escalation
+   intents outrank every auto-reply intent, so "Does it run small? I want
+   a refund" reaches a human instead of receiving a sizing answer.
 2. **No order data, no order answer.** Order-status questions need an order
    number *and* a verified order-API lookup. The bot never invents a
    delivery status.
@@ -67,7 +69,7 @@ python examples/run_demo.py
 python -m unittest discover -s tests -v
 ```
 
-Real output from the synthetic sample set:
+Abridged real output from the synthetic sample set (reason lines omitted):
 
 ```text
 [AUTO ] sizing            conf=1.00  Hi, does it run small? I'm between M and L.
@@ -79,6 +81,7 @@ Real output from the synthetic sample set:
 [AUTO ] returns_exchange  conf=0.90  Can I exchange this for a different colour, and how do I send it back?
 [AUTO ] shipping          conf=1.00  How long does delivery take and what is the shipping cost?
 [HUMAN] human_request     conf=1.00  I want to talk to a human please, not a bot.
+[AUTO ] product_info      conf=0.80  What material is the overshirt made of?
 [HUMAN] unknown           conf=0.00  Do you have a store in Berlin?
          -> intent not recognised
 [AUTO ] sizing            conf=0.90  我的尺码应该选哪个？平时穿 L。

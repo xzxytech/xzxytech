@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nif (!body.text || !body.message_id) {\n  throw new Error('payload must include text and message_id');\n}\nconst crypto = require('crypto');\nconst idempotency_key = crypto.createHash('sha256')\n  .update(`${body.channel}:${body.conversation_id}:${body.message_id}`)\n  .digest('hex').slice(0, 24);\nreturn [{ json: { channel: body.channel ?? 'unknown',\n  conversation_id: body.conversation_id ?? 'unknown',\n  message_id: body.message_id, text: String(body.text),\n  idempotency_key, received_at: new Date().toISOString() } }];"
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nif (!body.text || !body.message_id) {\n  throw new Error('payload must include text and message_id');\n}\nconst channel = String(body.channel ?? 'unknown');\nconst conversationId = String(body.conversation_id ?? 'unknown');\nconst messageId = String(body.message_id);\nconst crypto = require('crypto');\nconst idempotency_key = crypto.createHash('sha256')\n  .update(`${channel}:${conversationId}:${messageId}`)\n  .digest('hex').slice(0, 24);\nreturn [{ json: { channel, conversation_id: conversationId,\n  message_id: messageId, text: String(body.text),\n  idempotency_key, received_at: new Date().toISOString() } }];"
       },
       "id": "a2",
       "name": "Normalize + Idempotency Key",
@@ -34,7 +34,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Mirrors src/support_router.py — keep the two in sync; the Python version\n// is the unit-tested source of truth for these rules.\nconst RULES = {\n  human_request: [['talk to a human',1],['real person',1]],\n  complaint: [['refund',0.9],['chargeback',1],['damaged',0.8]],\n  order_status: [['where is my order',1],['tracking',0.8]],\n  returns_exchange: [['return',0.8],['exchange',0.8],['send it back',0.9]],\n  sizing: [['does it run small',1],['size',0.7],['sizing',0.9]],\n  shipping: [['shipping cost',1],['delivery time',0.9]],\n  product_info: [['material',0.8],['fabric',0.8],['in stock',0.8]],\n};\nconst ANSWERS = {\n  sizing: 'Our tees run true to size with a relaxed fit. Between sizes? Size down for a regular fit.',\n  returns_exchange: 'Unworn items can be returned or exchanged within 30 days via the returns link in your order e-mail.',\n  shipping: 'Standard delivery is 3-5 business days, free over $75. Express is 1-2 business days.',\n  product_info: 'This style is 220gsm organic cotton with elastane for shape retention.',\n  // order_status is intentionally absent: it is only answered after the\n  // order-API lookup node verifies a real status (see README guardrails).\n};\nconst msg = $input.first().json;\nconst text = (msg.text || '').toLowerCase();\nlet best = { intent: 'unknown', confidence: 0 };\nfor (const [intent, rules] of Object.entries(RULES)) {\n  for (const [phrase, weight] of rules) {\n    if (text.includes(phrase) && weight > best.confidence) best = { intent, confidence: weight };\n  }\n}\nconst alwaysEscalate = ['complaint', 'human_request'].includes(best.intent);\nconst reply = ANSWERS[best.intent] || null;\nconst auto = !alwaysEscalate && best.confidence >= 0.7 && reply !== null;\nreturn [{ json: { ...msg, intent: best.intent, confidence: best.confidence,\n  action: auto ? 'auto_reply' : 'human_handoff',\n  reply: auto ? reply : null,\n  reason: alwaysEscalate ? best.intent + ' always escalates'\n        : auto ? 'approved answer, confidence sufficient'\n        : 'low confidence or no approved answer' } }];"
+        "jsCode": "// Mirrors src/support_router.py, with one deliberate difference:\n// order-status answers stay withheld until a real order-API lookup node\n// is wired in and verified. Keep the rules below in sync; the Python\n// version and workflow-parity tests are the source of truth.\nconst RULES = {\n  human_request: [['talk to a human',1],['speak to someone',1],['real person',1],['customer service agent',1],['人工客服',1]],\n  complaint: [['refund',0.9],['chargeback',1],['damaged',0.8],['wrong item',0.8],['never arrived',0.8],['投诉',1],['退款',0.9]],\n  order_status: [['where is my order',1],['order status',1],['tracking',0.8],['track my',0.8],['订单',0.7],['物流',0.8]],\n  returns_exchange: [['return',0.8],['exchange',0.8],['send it back',0.9],['swap for',0.7],['退货',0.9],['换货',0.9]],\n  sizing: [['size',0.7],['sizing',0.9],['does it run small',1],['does it run large',1],['尺码',0.9]],\n  shipping: [['shipping cost',1],['delivery time',0.9],['how long does delivery',1],['ship to',0.7],['运费',0.9]],\n  product_info: [['material',0.8],['fabric',0.8],['in stock',0.8],['restock',0.8],['材质',0.9]],\n};\nconst ANSWERS = {\n  sizing: 'Our tees run true to size with a relaxed fit. If you are between sizes, we recommend sizing down for a regular fit or staying with your usual size for an oversized look. The size chart on the product page lists chest and length in cm for every size.',\n  returns_exchange: 'You can return or exchange unworn items within 30 days of delivery. Start from the returns link in your order e-mail, print the label, and drop the parcel at any carrier point. Exchanges ship as soon as the return scan appears.',\n  shipping: 'Standard delivery takes 3-5 business days and is free over $75 (otherwise $4.95). Express delivery takes 1-2 business days for $12. Orders placed before 14:00 ship the same business day.',\n  product_info: 'This style is 220gsm organic cotton with a small amount of elastane for shape retention. If your size shows as sold out, the product page restock button e-mails you the moment it is back.',\n  // order_status is intentionally absent until the order-API lookup exists.\n};\nconst msg = $input.first().json;\nconst rawText = String(msg.text || '');\nconst text = rawText.toLowerCase();\nconst scores = {};\nconst matched = {};\nfor (const [intent, rules] of Object.entries(RULES)) {\n  for (const [phrase, weight] of rules) {\n    if (text.includes(phrase)) {\n      scores[intent] = Math.max(scores[intent] || 0, weight);\n      (matched[intent] ||= []).push(phrase);\n    }\n  }\n}\nconst ranked = Object.entries(scores)\n  .map(([intent, score]) => ({ intent, score }))\n  .sort((a, b) => b.score - a.score);\nconst escalating = ranked.filter(({ intent }) =>\n  ['complaint', 'human_request'].includes(intent));\nconst best = escalating[0] || ranked[0] || { intent: 'unknown', score: 0 };\nconst otherScores = ranked\n  .filter(({ intent }) => intent !== best.intent)\n  .map(({ score }) => score);\nlet confidence = best.score;\nif (otherScores.length && Math.max(...otherScores) >= Math.round((best.score - 0.1) * 1000) / 1000) {\n  confidence = Math.round(best.score * 0.75 * 1000) / 1000;\n}\nconst orderMatch = rawText.match(/\\b(?:order\\s*#?\\s*)?(\\d{4,})\\b/i);\nconst order_number = orderMatch ? orderMatch[1] : null;\nconst message_redacted = rawText\n  .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n  .replace(/\\+?\\d[\\d\\s-]{7,}\\d/g, '[phone]');\nconst reply = ANSWERS[best.intent] || null;\nlet action = 'human_handoff';\nlet reason;\nif (['complaint', 'human_request'].includes(best.intent)) {\n  reason = best.intent + ' always escalates';\n} else if (best.intent === 'unknown') {\n  reason = 'intent not recognised';\n} else if (confidence < 0.7) {\n  reason = `confidence ${confidence.toFixed(2)} below 0.70`;\n} else if (best.intent === 'order_status' && !order_number) {\n  reason = 'order number missing';\n} else if (best.intent === 'order_status') {\n  reason = 'order lookup not verified; refusing to invent a status';\n} else if (!reply) {\n  reason = 'no approved knowledge-base entry';\n} else {\n  action = 'auto_reply';\n  reason = 'approved answer, confidence sufficient';\n}\nreturn [{ json: { ...msg, intent: best.intent, confidence,\n  matched_phrases: matched[best.intent] || [], order_number,\n  message_redacted, action, reply: action === 'auto_reply' ? reply : null,\n  reason } }];"
       },
       "id": "a3",
       "name": "Classify Intent + Apply Guardrails",
@@ -155,6 +155,36 @@
               "name": "idempotency_key",
               "value": "={{ $json.idempotency_key }}",
               "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "channel",
+              "value": "={{ $json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "conversation_id",
+              "value": "={{ $json.conversation_id }}",
+              "type": "string"
+            },
+            {
+              "id": "f8",
+              "name": "confidence",
+              "value": "={{ $json.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "f9",
+              "name": "matched_phrases",
+              "value": "={{ ($json.matched_phrases || []).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "f10",
+              "name": "message_redacted",
+              "value": "={{ $json.message_redacted }}",
+              "type": "string"
             }
           ]
         },
@@ -168,7 +198,7 @@
         1420,
         300
       ],
-      "notes": "Swap this Set node for Google Sheets / Postgres / your log store. Message text is deliberately not logged here; redact PII first if you add it."
+      "notes": "Swap this Set node for Google Sheets / Postgres / your log store. Only the redacted message is logged; e-mail addresses and phone-like numbers are masked in the classify node."
     },
     {
       "parameters": {

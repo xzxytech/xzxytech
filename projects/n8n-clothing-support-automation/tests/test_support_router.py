@@ -62,6 +62,14 @@ class RoutingTests(unittest.TestCase):
         self.assertIs(result.action, Action.HUMAN_HANDOFF)
         self.assertIsNone(result.reply)
 
+    def test_refund_escalates_even_with_stronger_sizing_match(self):
+        # Regression test: sizing scores 1.00 and refund 0.90, but the
+        # refund must win routing so it is never silently auto-answered.
+        result = route_message("Does it run small? I want a refund.", KB)
+        self.assertIs(result.intent, Intent.COMPLAINT)
+        self.assertIs(result.action, Action.HUMAN_HANDOFF)
+        self.assertIsNone(result.reply)
+
     def test_human_request_escalates(self):
         result = route_message("Please let me talk to a human", KB)
         self.assertIs(result.action, Action.HUMAN_HANDOFF)

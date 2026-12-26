@@ -153,9 +153,15 @@ def classify(text: str) -> tuple[Intent, float, list[str]]:
     if not scores:
         return Intent.UNKNOWN, 0.0, []
     ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
-    best_intent, best_score = ranked[0]
+    # Escalation intents win over every auto-reply intent. Otherwise a
+    # message such as "Does it run small? I want a refund" could be
+    # classified as sizing (1.00) and auto-answered while the refund
+    # request (0.90) was silently ignored.
+    escalating = [item for item in ranked if item[0] in ALWAYS_ESCALATE]
+    best_intent, best_score = escalating[0] if escalating else ranked[0]
     confidence = best_score
-    if len(ranked) > 1 and ranked[1][1] >= round(best_score - 0.1, 3):
+    other_scores = [score for intent, score in ranked if intent is not best_intent]
+    if other_scores and max(other_scores) >= round(best_score - 0.1, 3):
         confidence = round(best_score * 0.75, 3)  # ambiguous: discount
     return best_intent, confidence, matched[best_intent]
 
