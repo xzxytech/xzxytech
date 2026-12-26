@@ -29,10 +29,46 @@
       "typeVersion": 4.2,
       "position": [
         480,
-        300
+        180
       ],
       "disabled": true,
       "notes": "DISABLED in the demo. Point at Slack/Discord/Feishu/e-mail alerting, then set this as the main workflow's Error Workflow."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Customer-facing fallback when the automation itself fails: the\n// customer gets an honest acknowledgement instead of silence, while\n// ops gets the technical alert on the parallel branch.\nconst err = $input.first().json;\nreturn [{ json: {\n  workflow: err.workflow?.name ?? 'unknown',\n  error: err.execution?.error?.message ?? 'unknown error',\n  fallback_reply: 'Sorry -- something went wrong on our side just now. Your message has been saved and a teammate will reply here shortly.',\n} }];"
+      },
+      "id": "e3",
+      "name": "Compose Customer Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        460
+      ],
+      "notes": "Builds the honest customer acknowledgement for system failures."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-channel-api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.fallback_reply }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "e4",
+      "name": "Send Customer Fallback (channel API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        460
+      ],
+      "disabled": true,
+      "notes": "DISABLED in the demo. Replace with the real channel API, then enable."
     }
   ],
   "connections": {
@@ -41,6 +77,22 @@
         [
           {
             "node": "Alert Ops (replace URL)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Compose Customer Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Customer Fallback": {
+      "main": [
+        [
+          {
+            "node": "Send Customer Fallback (channel API)",
             "type": "main",
             "index": 0
           }

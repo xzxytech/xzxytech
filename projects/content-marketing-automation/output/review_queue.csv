@@ -1,0 +1,82 @@
+draft_id,source_id,platform,title,draft_text,status,quality_notes,reviewer_note,created_at,scheduled_for
+src-001-linkedin,src-001,linkedin,Why your onboarding email gets ignored,"Why your onboarding email gets ignored
+
+For solo SaaS founders, the short version:
+- Most onboarding emails fail in the first 10 seconds because they describe the product instead of the next action.
+- In our synthetic sample, 7 of 10 welcome emails opened with a company history paragraph.
+- A better first email asks for one small action and explains what happens after it.
+
+Which of these would you test first?",approved,,"clear, ship it",2027-01-04,2027-01-05 09:00
+src-001-x_thread,src-001,x_thread,Why your onboarding email gets ignored,"1/6 Why your onboarding email gets ignored — a short thread for solo SaaS founders:
+
+2/6 Most onboarding emails fail in the first 10 seconds because they describe the product instead of the next action.
+
+3/6 In our synthetic sample, 7 of 10 welcome emails opened with a company history paragraph.
+
+4/6 A better first email asks for one small action and explains what happens after it.
+
+5/6 After 14 days, compare the reply rate before you rewrite anything else.
+
+6/6 Full notes are in the source article. What would you add?",approved,,,2027-01-04,2027-01-05 12:30
+src-001-newsletter,src-001,newsletter,Why your onboarding email gets ignored,"Subject: Why your onboarding email gets ignored
+
+Hi — one idea worth your time this week:
+* Most onboarding emails fail in the first 10 seconds because they describe the product instead of the next action.
+* In our synthetic sample, 7 of 10 welcome emails opened with a company history paragraph.
+* A better first email asks for one small action and explains what happens after it.
+
+Reply and tell me which point you disagree with.",pending,,,2027-01-04,
+src-002-linkedin,src-002,linkedin,A weekly content review that takes 30 minutes,"A weekly content review that takes 30 minutes
+
+For small marketing teams, the short version:
+- A content review works when it fits in 30 minutes and ends with one decision.
+- Start by listing the 5 posts that brought replies or saves, not just likes.
+- Then check which topic you repeated without new evidence, because repetition without evidence trains readers to skip you.
+
+Which of these would you test first?",approved,,,2027-01-04,2027-01-06 09:00
+src-002-x_thread,src-002,x_thread,A weekly content review that takes 30 minutes,"1/6 A weekly content review that takes 30 minutes — a short thread for small marketing teams:
+
+2/6 A content review works when it fits in 30 minutes and ends with one decision.
+
+3/6 Start by listing the 5 posts that brought replies or saves, not just likes.
+
+4/6 Then check which topic you repeated without new evidence, because repetition without evidence trains readers to skip you.
+
+5/6 After 4 weeks, keep the format only if it beat your own baseline twice.
+
+6/6 Full notes are in the source article. What would you add?",pending,,,2027-01-04,
+src-002-newsletter,src-002,newsletter,A weekly content review that takes 30 minutes,"Subject: A weekly content review that takes 30 minutes
+
+Hi — one idea worth your time this week:
+* A content review works when it fits in 30 minutes and ends with one decision.
+* Start by listing the 5 posts that brought replies or saves, not just likes.
+* Then check which topic you repeated without new evidence, because repetition without evidence trains readers to skip you.
+
+Reply and tell me which point you disagree with.",approved,,subject works,2027-01-04,2027-01-05 08:00
+src-003-linkedin,src-003,linkedin,Repurpose one article without sounding like a robot,"Repurpose one article without sounding like a robot
+
+For independent creators, the short version:
+- Repurposing fails when the same paragraph appears on 3 platforms unchanged.
+- Instead, pull out the strongest claim, the clearest example, and one number a reader can check.
+- Each platform gets a different opening because readers arrive with different intent.
+
+Which of these would you test first?",pending,,,2027-01-04,
+src-003-x_thread,src-003,x_thread,Repurpose one article without sounding like a robot,"1/6 Repurpose one article without sounding like a robot — a short thread for independent creators:
+
+2/6 Repurposing fails when the same paragraph appears on 3 platforms unchanged.
+
+3/6 Instead, pull out the strongest claim, the clearest example, and one number a reader can check.
+
+4/6 Each platform gets a different opening because readers arrive with different intent.
+
+5/6 Before scheduling anything, a human should read the draft out loud and cut any sentence they would not say.
+
+6/6 Full notes are in the source article. What would you add?",approved,,,2027-01-04,2027-01-06 12:30
+src-003-newsletter,src-003,newsletter,Repurpose one article without sounding like a robot,"Subject: Repurpose one article without sounding like a
+
+Hi — one idea worth your time this week:
+* Repurposing fails when the same paragraph appears on 3 platforms unchanged.
+* Instead, pull out the strongest claim, the clearest example, and one number a reader can check.
+* Each platform gets a different opening because readers arrive with different intent.
+
+Reply and tell me which point you disagree with.",rejected,,too close to last week's issue,2027-01-04,

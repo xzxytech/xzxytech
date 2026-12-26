@@ -1,0 +1,132 @@
+{
+  "active": false,
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Read review queue (configure Sheet)",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Only approved drafts": {
+      "main": [
+        [
+          {
+            "node": "Prepare mock schedule record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Read review queue (configure Sheet)": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Only approved drafts",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Prepare mock schedule record": {
+      "main": [
+        [
+          {
+            "node": "Publish to platform (DISABLED)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Content marketing automation (demo skeleton, publishing disabled)",
+  "nodes": [
+    {
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1
+    },
+    {
+      "id": "read-queue",
+      "name": "Read review queue (configure Sheet)",
+      "parameters": {
+        "note": "Placeholder: read rows with status=pending from your Google Sheet review queue. Configure your own sheet + credentials in a client build."
+      },
+      "position": [
+        460,
+        300
+      ],
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1
+    },
+    {
+      "id": "only-approved",
+      "name": "Only approved drafts",
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "operation": "equal",
+              "value1": "={{ $json.status }}",
+              "value2": "approved"
+            }
+          ]
+        }
+      },
+      "position": [
+        680,
+        300
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1
+    },
+    {
+      "id": "prepare-schedule",
+      "name": "Prepare mock schedule record",
+      "parameters": {
+        "jsCode": "// Prepare a mock schedule record. No network call.\nreturn [{ json: { draft_id: $json.draft_id, platform: $json.platform, publish_mode: 'mock_disabled', published: false } }];"
+      },
+      "position": [
+        900,
+        220
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "disabled": true,
+      "id": "publish-disabled",
+      "name": "Publish to platform (DISABLED)",
+      "parameters": {
+        "note": "DISABLED on purpose. Real posting needs per-platform API access (X paid tier, LinkedIn app approval; Substack has no official public posting API). Enable only after a reviewed integration.",
+        "url": "https://example.invalid/publish"
+      },
+      "position": [
+        900,
+        420
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

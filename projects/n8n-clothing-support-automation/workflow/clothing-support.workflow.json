@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nif (!body.text || !body.message_id) {\n  throw new Error('payload must include text and message_id');\n}\nconst channel = String(body.channel ?? 'unknown');\nconst conversationId = String(body.conversation_id ?? 'unknown');\nconst messageId = String(body.message_id);\nconst crypto = require('crypto');\nconst idempotency_key = crypto.createHash('sha256')\n  .update(`${channel}:${conversationId}:${messageId}`)\n  .digest('hex').slice(0, 24);\nreturn [{ json: { channel, conversation_id: conversationId,\n  message_id: messageId, text: String(body.text),\n  idempotency_key, received_at: new Date().toISOString() } }];"
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\nif (!body.text || !body.message_id) {\n  throw new Error('payload must include text and message_id');\n}\nconst channel = String(body.channel ?? 'unknown');\nconst conversationId = String(body.conversation_id ?? 'unknown');\nconst messageId = String(body.message_id);\nconst crypto = require('crypto');\nconst idempotency_key = crypto.createHash('sha256')\n  .update(`${channel}:${conversationId}:${messageId}`)\n  .digest('hex').slice(0, 24);\nreturn [{ json: { channel, conversation_id: conversationId,\n  message_id: messageId, text: String(body.text),\n  customer_email: body.customer_email ?? null,\n  customer_tier: body.customer_tier ?? 'standard',\n  order_total_usd: body.order_total_usd ?? null,\n  idempotency_key, received_at: new Date().toISOString() } }];"
       },
       "id": "a2",
       "name": "Normalize + Idempotency Key",
@@ -34,7 +34,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Mirrors src/support_router.py, with one deliberate difference:\n// order-status answers stay withheld until a real order-API lookup node\n// is wired in and verified. Keep the rules below in sync; the Python\n// version and workflow-parity tests are the source of truth.\nconst RULES = {\n  human_request: [['talk to a human',1],['speak to someone',1],['real person',1],['customer service agent',1],['人工客服',1]],\n  complaint: [['refund',0.9],['chargeback',1],['damaged',0.8],['wrong item',0.8],['never arrived',0.8],['投诉',1],['退款',0.9]],\n  order_status: [['where is my order',1],['order status',1],['tracking',0.8],['track my',0.8],['订单',0.7],['物流',0.8]],\n  returns_exchange: [['return',0.8],['exchange',0.8],['send it back',0.9],['swap for',0.7],['退货',0.9],['换货',0.9]],\n  sizing: [['size',0.7],['sizing',0.9],['does it run small',1],['does it run large',1],['尺码',0.9]],\n  shipping: [['shipping cost',1],['delivery time',0.9],['how long does delivery',1],['ship to',0.7],['运费',0.9]],\n  product_info: [['material',0.8],['fabric',0.8],['in stock',0.8],['restock',0.8],['材质',0.9]],\n};\nconst ANSWERS = {\n  sizing: 'Our tees run true to size with a relaxed fit. If you are between sizes, we recommend sizing down for a regular fit or staying with your usual size for an oversized look. The size chart on the product page lists chest and length in cm for every size.',\n  returns_exchange: 'You can return or exchange unworn items within 30 days of delivery. Start from the returns link in your order e-mail, print the label, and drop the parcel at any carrier point. Exchanges ship as soon as the return scan appears.',\n  shipping: 'Standard delivery takes 3-5 business days and is free over $75 (otherwise $4.95). Express delivery takes 1-2 business days for $12. Orders placed before 14:00 ship the same business day.',\n  product_info: 'This style is 220gsm organic cotton with a small amount of elastane for shape retention. If your size shows as sold out, the product page restock button e-mails you the moment it is back.',\n  // order_status is intentionally absent until the order-API lookup exists.\n};\nconst msg = $input.first().json;\nconst rawText = String(msg.text || '');\nconst text = rawText.toLowerCase();\nconst scores = {};\nconst matched = {};\nfor (const [intent, rules] of Object.entries(RULES)) {\n  for (const [phrase, weight] of rules) {\n    if (text.includes(phrase)) {\n      scores[intent] = Math.max(scores[intent] || 0, weight);\n      (matched[intent] ||= []).push(phrase);\n    }\n  }\n}\nconst ranked = Object.entries(scores)\n  .map(([intent, score]) => ({ intent, score }))\n  .sort((a, b) => b.score - a.score);\nconst escalating = ranked.filter(({ intent }) =>\n  ['complaint', 'human_request'].includes(intent));\nconst best = escalating[0] || ranked[0] || { intent: 'unknown', score: 0 };\nconst otherScores = ranked\n  .filter(({ intent }) => intent !== best.intent)\n  .map(({ score }) => score);\nlet confidence = best.score;\nif (otherScores.length && Math.max(...otherScores) >= Math.round((best.score - 0.1) * 1000) / 1000) {\n  confidence = Math.round(best.score * 0.75 * 1000) / 1000;\n}\nconst orderMatch = rawText.match(/\\b(?:order\\s*#?\\s*)?(\\d{4,})\\b/i);\nconst order_number = orderMatch ? orderMatch[1] : null;\nconst message_redacted = rawText\n  .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n  .replace(/\\+?\\d[\\d\\s-]{7,}\\d/g, '[phone]');\nconst reply = ANSWERS[best.intent] || null;\nlet action = 'human_handoff';\nlet reason;\nif (['complaint', 'human_request'].includes(best.intent)) {\n  reason = best.intent + ' always escalates';\n} else if (best.intent === 'unknown') {\n  reason = 'intent not recognised';\n} else if (confidence < 0.7) {\n  reason = `confidence ${confidence.toFixed(2)} below 0.70`;\n} else if (best.intent === 'order_status' && !order_number) {\n  reason = 'order number missing';\n} else if (best.intent === 'order_status') {\n  reason = 'order lookup not verified; refusing to invent a status';\n} else if (!reply) {\n  reason = 'no approved knowledge-base entry';\n} else {\n  action = 'auto_reply';\n  reason = 'approved answer, confidence sufficient';\n}\nreturn [{ json: { ...msg, intent: best.intent, confidence,\n  matched_phrases: matched[best.intent] || [], order_number,\n  message_redacted, action, reply: action === 'auto_reply' ? reply : null,\n  reason } }];"
+        "jsCode": "// Mirrors src/support_router.py. Order-status messages with an order\n// number + e-mail are handed to the mock Shopify lookup node next;\n// every other decision is final here. Keep rules in sync -- the Python\n// version and workflow-parity tests are the source of truth.\nconst RULES = {\n  human_request: [['talk to a human',1],['speak to someone',1],['real person',1],['customer service agent',1],['人工客服',1]],\n  complaint: [['refund',0.9],['chargeback',1],['damaged',0.8],['wrong item',0.8],['never arrived',0.8],['投诉',1],['退款',0.9]],\n  order_status: [['where is my order',1],['order status',1],['tracking',0.8],['track my',0.8],['订单',0.7],['物流',0.8]],\n  returns_exchange: [['return',0.8],['exchange',0.8],['send it back',0.9],['swap for',0.7],['退货',0.9],['换货',0.9]],\n  sizing: [['size',0.7],['sizing',0.9],['does it run small',1],['does it run large',1],['尺码',0.9]],\n  shipping: [['shipping cost',1],['delivery time',0.9],['how long does delivery',1],['ship to',0.7],['运费',0.9]],\n  product_info: [['material',0.8],['fabric',0.8],['in stock',0.8],['restock',0.8],['材质',0.9]],\n};\nconst ANSWERS = {\n  sizing: 'Our tees run true to size with a relaxed fit. If you are between sizes, we recommend sizing down for a regular fit or staying with your usual size for an oversized look. The size chart on the product page lists chest and length in cm for every size.',\n  returns_exchange: 'You can return or exchange unworn items within 30 days of delivery. Start from the returns link in your order e-mail, print the label, and drop the parcel at any carrier point. Exchanges ship as soon as the return scan appears.',\n  shipping: 'Standard delivery takes 3-5 business days and is free over $75 (otherwise $4.95). Express delivery takes 1-2 business days for $12. Orders placed before 14:00 ship the same business day.',\n  product_info: 'This style is 220gsm organic cotton with a small amount of elastane for shape retention. If your size shows as sold out, the product page restock button e-mails you the moment it is back.',\n  // order_status is answered only by the verified lookup node.\n};\nconst FALLBACKS = {\n  urgent: \"I'm sorry about this -- I've flagged your message as urgent and a teammate will pick it up first. You don't need to repeat anything.\",\n  high: \"Thanks for flagging this. I've passed it to a teammate as a priority and they'll reply here shortly.\",\n  normal: \"Thanks for your message. A teammate will reply here shortly -- I've passed along everything you wrote.\",\n  low: \"Thanks for asking. I don't have an approved answer for that yet, so a teammate will reply here shortly.\",\n};\nfunction ticketPriority(text, intent, tier, total) {\n  const damaged = ['damaged','wrong item','never arrived','broken','torn']\n    .some((s) => text.includes(s));\n  const vip = String(tier || 'standard').toLowerCase() === 'vip';\n  const highValue = total !== null && total !== undefined && Number(total) >= 100;\n  if (text.includes('chargeback')) return 'urgent';\n  if (intent === 'complaint' && damaged && (vip || highValue)) return 'urgent';\n  if (intent === 'complaint' || vip || highValue) return 'high';\n  if (['sizing','shipping','product_info','returns_exchange'].includes(intent)) return 'low';\n  return 'normal';\n}\nconst msg = $input.first().json;\nconst rawText = String(msg.text || '');\nconst text = rawText.toLowerCase();\nconst scores = {};\nconst matched = {};\nfor (const [intent, rules] of Object.entries(RULES)) {\n  for (const [phrase, weight] of rules) {\n    if (text.includes(phrase)) {\n      scores[intent] = Math.max(scores[intent] || 0, weight);\n      (matched[intent] ||= []).push(phrase);\n    }\n  }\n}\nconst ranked = Object.entries(scores)\n  .map(([intent, score]) => ({ intent, score }))\n  .sort((a, b) => b.score - a.score);\nconst escalating = ranked.filter(({ intent }) =>\n  ['complaint', 'human_request'].includes(intent));\nconst best = escalating[0] || ranked[0] || { intent: 'unknown', score: 0 };\nconst otherScores = ranked\n  .filter(({ intent }) => intent !== best.intent)\n  .map(({ score }) => score);\nlet confidence = best.score;\nif (otherScores.length && Math.max(...otherScores) >= Math.round((best.score - 0.1) * 1000) / 1000) {\n  confidence = Math.round(best.score * 0.75 * 1000) / 1000;\n}\nconst orderMatch = rawText.match(/\\b(?:order\\s*#?\\s*)?(\\d{4,})\\b/i);\nconst order_number = orderMatch ? orderMatch[1] : null;\nconst emailMatch = rawText.match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/);\nconst customer_email = msg.customer_email || (emailMatch ? emailMatch[0] : null);\nconst message_redacted = rawText\n  .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n  .replace(/\\+?\\d[\\d\\s-]{7,}\\d/g, '[phone]');\nconst priority = ticketPriority(text, best.intent, msg.customer_tier, msg.order_total_usd);\nconst reply = ANSWERS[best.intent] || null;\nlet action = 'human_handoff';\nlet reason;\nif (['complaint', 'human_request'].includes(best.intent)) {\n  reason = best.intent + ' always escalates';\n} else if (best.intent === 'unknown') {\n  reason = 'intent not recognised';\n} else if (confidence < 0.7) {\n  reason = `confidence ${confidence.toFixed(2)} below 0.70`;\n} else if (best.intent === 'order_status' && !order_number) {\n  reason = 'order number missing';\n} else if (best.intent === 'order_status' && !customer_email) {\n  reason = 'order verification details missing';\n} else if (best.intent === 'order_status') {\n  action = 'pending_order_lookup';\n  reason = 'order lookup pending verification';\n} else if (!reply) {\n  reason = 'no approved knowledge-base entry';\n} else {\n  action = 'auto_reply';\n  reason = 'approved answer, confidence sufficient';\n}\nconst handoff = action === 'human_handoff';\nreturn [{ json: { ...msg, intent: best.intent, confidence,\n  matched_phrases: matched[best.intent] || [], order_number,\n  customer_email, message_redacted, action,\n  reply: action === 'auto_reply' ? reply : null,\n  priority: handoff ? priority : null,\n  fallback_reply: handoff ? FALLBACKS[priority] : null,\n  order_verified: false, reason } }];"
       },
       "id": "a3",
       "name": "Classify Intent + Apply Guardrails",
@@ -44,7 +44,7 @@
         700,
         300
       ],
-      "notes": "Money/anger/human requests always escalate. Order status is never answered without a verified order-API lookup."
+      "notes": "Money/anger/human requests always escalate with a graded ticket priority + customer fallback. Order-status with number+e-mail goes to the mock Shopify lookup node."
     },
     {
       "parameters": {
@@ -74,7 +74,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        940,
+        1420,
         300
       ]
     },
@@ -94,7 +94,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1180,
+        1660,
         180
       ],
       "disabled": true,
@@ -106,7 +106,7 @@
         "url": "https://example.invalid/replace-with-helpdesk-api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ conversation_id: $json.conversation_id, intent: $json.intent, reason: $json.reason, priority: $json.intent === 'complaint' ? 'high' : 'normal' }) }}",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $json.conversation_id, intent: $json.intent, reason: $json.reason, priority: $json.priority, fallback_reply: $json.fallback_reply }) }}",
         "options": {
           "timeout": 10000
         }
@@ -116,11 +116,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1180,
+        1660,
         420
       ],
       "disabled": true,
-      "notes": "DISABLED in the demo. Point at Zendesk/Gorgias/Front/etc. Complaints are created as high priority."
+      "notes": "DISABLED in the demo. Point at Zendesk/Gorgias/Front/etc. Priority is graded urgent/high/normal/low in the classify node; fallback_reply is the customer acknowledgement to send."
     },
     {
       "parameters": {
@@ -185,6 +185,18 @@
               "name": "message_redacted",
               "value": "={{ $json.message_redacted }}",
               "type": "string"
+            },
+            {
+              "id": "f11",
+              "name": "priority",
+              "value": "={{ $json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "f12",
+              "name": "order_verified",
+              "value": "={{ $json.order_verified }}",
+              "type": "boolean"
             }
           ]
         },
@@ -195,7 +207,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1420,
+        1900,
         300
       ],
       "notes": "Swap this Set node for Google Sheets / Postgres / your log store. Only the redacted message is logged; e-mail addresses and phone-like numbers are masked in the classify node."
@@ -211,9 +223,56 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1640,
+        2120,
         300
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "pending_order_lookup",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a9",
+      "name": "Order lookup needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        940,
+        300
+      ],
+      "notes": "Only verified-lookup candidates take the Shopify branch."
+    },
+    {
+      "parameters": {
+        "jsCode": "// MOCK Shopify order lookup -- synthetic orders only, mirroring\n// data/mock_orders.json. In production replace this node with a\n// Shopify Admin API call (orders query by name, compare e-mail).\n// Rule: release the status only when order number AND the e-mail on\n// the order both match. Any mismatch gets the same generic refusal,\n// so the bot never confirms whether an order number exists.\nconst MOCK_ORDERS = [\n  { order_number: '84127', email: 'maya@example.com', status: 'shipped',\n    status_detail: \"it left our warehouse and the carrier's latest scan is from yesterday.\" },\n  { order_number: '90210', email: 'leo@example.com', status: 'delivered',\n    status_detail: 'the carrier marked it delivered two days ago.' },\n  { order_number: '55501', email: 'vip@example.com', status: 'delivered',\n    status_detail: 'the carrier marked it delivered yesterday.' },\n];\nconst FALLBACKS = {\n  urgent: \"I'm sorry about this -- I've flagged your message as urgent and a teammate will pick it up first. You don't need to repeat anything.\",\n  high: \"Thanks for flagging this. I've passed it to a teammate as a priority and they'll reply here shortly.\",\n  normal: \"Thanks for your message. A teammate will reply here shortly -- I've passed along everything you wrote.\",\n  low: \"Thanks for asking. I don't have an approved answer for that yet, so a teammate will reply here shortly.\",\n};\nconst msg = $input.first().json;\nif (msg.action !== 'pending_order_lookup') {\n  return [{ json: msg }];\n}\nconst order = MOCK_ORDERS.find((o) =>\n  o.order_number === String(msg.order_number || '') &&\n  o.email.toLowerCase() === String(msg.customer_email || '').trim().toLowerCase());\nif (!order) {\n  const priority = msg.priority || 'normal';\n  return [{ json: { ...msg, action: 'human_handoff',\n    reason: 'order verification failed; refusing to disclose status',\n    reply: null, priority, fallback_reply: FALLBACKS[priority],\n    order_verified: false } }];\n}\nreturn [{ json: { ...msg, action: 'auto_reply',\n  reason: 'order verified against mock Shopify lookup',\n  reply: `Thanks for checking in. Order ${order.order_number} is ${order.status}: ${order.status_detail} If anything looks wrong, reply here and a teammate will help.`,\n  priority: null, fallback_reply: null, order_verified: true } }];"
+      },
+      "id": "a10",
+      "name": "Shopify Order Lookup (MOCK)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        300
+      ],
+      "notes": "Synthetic orders only. Replace with a Shopify Admin API call; keep the number+e-mail match rule and generic refusal."
     }
   ],
   "connections": {
@@ -240,6 +299,35 @@
       ]
     },
     "Classify Intent + Apply Guardrails": {
+      "main": [
+        [
+          {
+            "node": "Order lookup needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order lookup needed?": {
+      "main": [
+        [
+          {
+            "node": "Shopify Order Lookup (MOCK)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auto-reply allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify Order Lookup (MOCK)": {
       "main": [
         [
           {

@@ -1,0 +1,261 @@
+{
+  "name": "API Webhook Automation DEMO (synthetic, alert/downstream disabled)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-webhook-automation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shared policy constants - MUST match src/webhook_automation.py (parity-tested)\nconst MAX_ATTEMPTS = 4;\nconst BASE_DELAY_SECONDS = 1;\nconst MAX_DELAY_SECONDS = 30;\nconst SIGNATURE_TOLERANCE_SECONDS = 300;\nconst ALERT_ENABLED = false;\nconst ALERT_PLACEHOLDER_URL = 'https://example.invalid/alert-placeholder';\nconst REQUIRED_FIELDS = ['event_id','event_type','occurred_at','data'];\nconst body = $json.body || $json;\nconst errors = REQUIRED_FIELDS.filter(f => !(f in body)).map(f => 'missing field: ' + f);\nif (body.data && typeof body.data !== 'object') errors.push('data must be an object');\n// NOTE: verify HMAC over the RAW body before this node in production\n// (header-auth credential or a raw-body Code node); secret from credentials, never hard-coded.\nreturn [{ json: { ...body, valid: errors.length === 0, errors,\n  policy: { MAX_ATTEMPTS, BASE_DELAY_SECONDS, MAX_DELAY_SECONDS,\n            SIGNATURE_TOLERANCE_SECONDS, ALERT_ENABLED } } }];"
+      },
+      "id": "validate-event",
+      "name": "Validate Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Idempotency claim BEFORE side effects. Demo uses workflow static data;\n// production: DB table with UNIQUE(event_id) or Redis SET NX + TTL.\nconst store = $getWorkflowStaticData('global');\nstore.seen = store.seen || {};\nconst key = String($json.event_id || '');\nconst hash = require('crypto').createHash('sha256')\n  .update(JSON.stringify($json)).digest('hex');\nlet status = 'new';\nif (store.seen[key] === hash) status = 'duplicate';\nelse if (store.seen[key]) status = 'conflict';\nelse store.seen[key] = hash;\nreturn [{ json: { ...$json, idempotency_status: status } }];"
+      },
+      "id": "idempotency-claim",
+      "name": "Idempotency Claim",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.idempotency_status }}",
+              "rightValue": "new",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "is-new-event?",
+      "name": "Is New Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/downstream-placeholder",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "retry": {
+            "retryOnFail": true,
+            "maxTries": 4,
+            "waitBetweenTries": 1000
+          }
+        }
+      },
+      "id": "downstream-api-(disabled-placeholder)",
+      "name": "Downstream API (DISABLED placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        880,
+        -80
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Retry classification mirrors Python is_retryable(): 408/425/429 or >=500 retry,\n// other 4xx permanent. Backoff ceiling = min(1 * 2^(attempt-1), 30)s, full jitter.\nconst s = Number($json.downstream_status || 0);\nconst retryable = [408,425,429].includes(s) || s >= 500;\nconst attempt = Number($json.attempt || 1);\nconst ceiling = Math.min(1 * Math.pow(2, attempt - 1), 30);\nreturn [{ json: { ...$json, retryable,\n  should_retry: retryable && attempt < 4,\n  next_delay_ceiling_seconds: ceiling } }];"
+      },
+      "id": "retry-policy",
+      "name": "Retry Policy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/alert-placeholder",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({event_id:$json.event_id,reason:'delivery failed'}) }}"
+      },
+      "id": "alert-(disabled-placeholder)",
+      "name": "Alert (DISABLED placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1100,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Audit log placeholder: append one structured row per outcome.\n// Production: insert into audit table / log sink; never log secrets or full PII.\nreturn [{ json: { audit: { event_id: $json.event_id || null,\n  action: $json.idempotency_status || 'processed',\n  at: new Date().toISOString() } } }];"
+      },
+      "id": "audit-log",
+      "name": "Audit Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({status:$json.idempotency_status||'accepted'}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event": {
+      "main": [
+        [
+          {
+            "node": "Idempotency Claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Idempotency Claim": {
+      "main": [
+        [
+          {
+            "node": "Is New Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Policy": {
+      "main": [
+        [
+          {
+            "node": "Audit Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert (DISABLED placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Log": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Event?": {
+      "main": [
+        [
+          {
+            "node": "Downstream API (DISABLED placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Downstream API (DISABLED placeholder)": {
+      "main": [
+        [
+          {
+            "node": "Retry Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

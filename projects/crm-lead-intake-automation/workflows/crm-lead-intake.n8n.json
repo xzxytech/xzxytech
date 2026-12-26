@@ -1,0 +1,333 @@
+{
+  "name": "CRM Lead Intake Automation (demo - write/alert disabled)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## CRM Lead Intake (demo)\nSelf-built demo, synthetic data. CRM write + alert nodes are DISABLED with placeholder URLs - nothing is sent. Enable only with the client's own GoHighLevel credentials, after replacing mock pipeline/stage IDs and adding a CRM dedupe lookup (search by email/phone, update if found).",
+        "height": 220,
+        "width": 360
+      },
+      "id": "sticky-note---read-me-first",
+      "name": "Sticky Note - Read Me First",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook---form-or-ad-lead",
+      "name": "Webhook - Form or Ad Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate & normalize one form/ad lead. Mirrors lead_intake.py validate_lead().\nconst RULES = {\"HOT_THRESHOLD\": 70, \"WARM_THRESHOLD\": 40, \"WEIGHTS\": {\"phone\": 15, \"business_email\": 15, \"free_email\": 5, \"company\": 10, \"budget_high\": 20, \"budget_mid\": 12, \"budget_low\": 5, \"timeline_urgent\": 15, \"timeline_month\": 10, \"message_long\": 10, \"message_short\": 5, \"source_referral\": 10, \"source_paid_ads\": 8, \"source_website\": 5, \"source_other\": 2, \"consent\": 5}, \"BUDGET_HIGH_MIN\": 5000, \"BUDGET_MID_MIN\": 1000};\nconst FREE = ['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'];\nconst DISPOSABLE = ['mailinator.com','tempmail.example','10minutemail.example'];\nconst raw = $input.first().json.body ?? $input.first().json;\nconst lead = {\n  name: String(raw.name ?? raw.full_name ?? '').trim(),\n  email: String(raw.email ?? raw.work_email ?? '').trim().toLowerCase(),\n  phone: String(raw.phone ?? raw.phone_number ?? '').trim(),\n  company: String(raw.company ?? raw.company_name ?? '').trim(),\n  budget_usd: Number(String(raw.budget_usd ?? raw.budget ?? 0).replace(/[^0-9.]/g,'')) || 0,\n  timeline: String(raw.timeline ?? raw.urgency ?? '').trim().toLowerCase(),\n  message: String(raw.message ?? raw.notes ?? '').trim(),\n  source: String(raw.source ?? raw.utm_source ?? 'website_form').trim().toLowerCase(),\n  consent: raw.consent === true,\n  honeypot: String(raw.website ?? '').trim(),\n};\nconst errors = [];\nif (lead.honeypot) errors.push('honeypot_filled_spam');\nif (!lead.name) errors.push('missing_name');\nif (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(lead.email)) errors.push('invalid_email');\nelse if (DISPOSABLE.includes(lead.email.split('@')[1])) errors.push('disposable_email');\nif (!lead.consent) errors.push('missing_consent');\nreturn [{ json: { lead, errors, valid: errors.length === 0, rules: RULES } }];"
+      },
+      "id": "code---validate-and-normalize",
+      "name": "Code - Validate and Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "valid-check",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if---valid-lead",
+      "name": "IF - Valid Lead",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dedupe keys + deterministic score/tier. Mirrors lead_intake.py score_lead().\n// NOTE: in production, look up email_dedupe_key / phone_dedupe_key in the CRM\n// (GoHighLevel search-contacts) before the write node; update if found, create if not.\n// Updates must never blank existing fields. This demo keeps the lookup as a mock note.\nconst RULES = {\"HOT_THRESHOLD\": 70, \"WARM_THRESHOLD\": 40, \"WEIGHTS\": {\"phone\": 15, \"business_email\": 15, \"free_email\": 5, \"company\": 10, \"budget_high\": 20, \"budget_mid\": 12, \"budget_low\": 5, \"timeline_urgent\": 15, \"timeline_month\": 10, \"message_long\": 10, \"message_short\": 5, \"source_referral\": 10, \"source_paid_ads\": 8, \"source_website\": 5, \"source_other\": 2, \"consent\": 5}, \"BUDGET_HIGH_MIN\": 5000, \"BUDGET_MID_MIN\": 1000};\nconst { lead } = $input.first().json;\nconst w = RULES.WEIGHTS;\nconst emailKey = lead.email.replace(/\\+[^@]*/, '');\nconst phoneKey = lead.phone.replace(/\\D/g,'').slice(-10);\nlet score = 0; const reasons = [];\nconst add = (p, r) => { score += p; reasons.push(r + ':+' + p); };\nif (phoneKey.length >= 10) add(w.phone, 'reachable_phone');\nconst domain = lead.email.split('@')[1] ?? '';\nconst FREE = ['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'];\nif (domain && !FREE.includes(domain)) add(w.business_email, 'business_email');\nelse if (domain) add(w.free_email, 'free_email');\nif (lead.company) add(w.company, 'company_named');\nif (lead.budget_usd >= RULES.BUDGET_HIGH_MIN) add(w.budget_high, 'budget_high');\nelse if (lead.budget_usd >= RULES.BUDGET_MID_MIN) add(w.budget_mid, 'budget_mid');\nelse if (lead.budget_usd > 0) add(w.budget_low, 'budget_stated');\nif (['urgent','asap','immediate','this week','this_week','now'].some(x => lead.timeline.includes(x))) add(w.timeline_urgent, 'timeline_urgent');\nelse if (['this month','this_month','30 days','next month'].some(x => lead.timeline.includes(x))) add(w.timeline_month, 'timeline_this_month');\nif (lead.message.length >= 80) add(w.message_long, 'detailed_message');\nelse if (lead.message.length >= 30) add(w.message_short, 'message_present');\nif (lead.source === 'referral') add(w.source_referral, 'source_referral');\nelse if (['google_ads','facebook_ads','meta_ads','tiktok_ads'].includes(lead.source)) add(w.source_paid_ads, 'source_paid_ads');\nelse if (['website_form','website','form'].includes(lead.source)) add(w.source_website, 'source_website');\nelse add(w.source_other, 'source_other');\nif (lead.consent) add(w.consent, 'consent_given');\nscore = Math.min(score, 100);\nconst tier = score >= RULES.HOT_THRESHOLD ? 'hot' : score >= RULES.WARM_THRESHOLD ? 'warm' : 'cold';\nreturn [{ json: { lead, email_dedupe_key: emailKey, phone_dedupe_key: phoneKey, score, tier, reasons } }];"
+      },
+      "id": "code---dedupe-keys-and-score",
+      "name": "Code - Dedupe Keys and Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build the GoHighLevel-shaped contact + opportunity payload (mock IDs).\n// The HTTP write node after this is DISABLED with a placeholder URL in the demo.\nconst { lead, score, tier, reasons } = $input.first().json;\nconst stage = { hot: 'mock_stage_hot_new', warm: 'mock_stage_warm_new', cold: 'mock_stage_cold_nurture' }[tier];\nconst parts = lead.name.split(/\\s+/, 2);\nreturn [{ json: {\n  contact: { firstName: parts[0] ?? '', lastName: parts[1] ?? '', email: lead.email,\n    phone: lead.phone, companyName: lead.company, source: lead.source,\n    tags: ['lead-tier-' + tier, 'source-' + lead.source],\n    customFields: { lead_score: score, lead_tier: tier, lead_score_reasons: reasons.join('; '),\n      budget_usd: lead.budget_usd, timeline: lead.timeline } },\n  opportunity: { pipelineId: 'mock_pipeline_sales', pipelineStageId: stage,\n    name: (lead.company || lead.name) + ' - new lead (' + tier + ')',\n    monetaryValue: lead.budget_usd, status: 'open' },\n  tier, score,\n} }];"
+      },
+      "id": "code---build-crm-payload",
+      "name": "Code - Build CRM Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/gohighlevel/contacts-upsert-PLACEHOLDER",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "http---crm-write-disabled-placeholder",
+      "name": "HTTP - CRM Write DISABLED Placeholder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1200,
+        220
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "tier-check",
+              "leftValue": "={{ $json.tier }}",
+              "rightValue": "cold",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if---hot-or-warm",
+      "name": "IF - Hot or Warm",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/instant-alert-PLACEHOLDER",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({ text: '[' + $json.tier.toUpperCase() + '] score=' + $json.score + ' ' + $json.contact.email }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "http---instant-alert-disabled-placeholder",
+      "name": "HTTP - Instant Alert DISABLED Placeholder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1680,
+        140
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Failure log: rejected leads are recorded (email masked), never written to CRM.\n// In production, append this row to a sheet/table or error workflow.\nconst { lead, errors } = $input.first().json;\nconst masked = lead.email.includes('@') ? lead.email[0] + '***@' + lead.email.split('@')[1] : '***';\nreturn [{ json: { email_masked: masked, source: lead.source, errors,\n  action: 'rejected_logged_not_sent_to_crm' } }];"
+      },
+      "id": "code---failure-log",
+      "name": "Code - Failure Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "respond-to-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - Form or Ad Lead": {
+      "main": [
+        [
+          {
+            "node": "Code - Validate and Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Validate and Normalize": {
+      "main": [
+        [
+          {
+            "node": "IF - Valid Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Valid Lead": {
+      "main": [
+        [
+          {
+            "node": "Code - Dedupe Keys and Score",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Failure Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Dedupe Keys and Score": {
+      "main": [
+        [
+          {
+            "node": "Code - Build CRM Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Build CRM Payload": {
+      "main": [
+        [
+          {
+            "node": "HTTP - CRM Write DISABLED Placeholder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - CRM Write DISABLED Placeholder": {
+      "main": [
+        [
+          {
+            "node": "IF - Hot or Warm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Hot or Warm": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Instant Alert DISABLED Placeholder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Instant Alert DISABLED Placeholder": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Failure Log": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

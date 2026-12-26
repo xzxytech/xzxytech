@@ -1,0 +1,47 @@
+[
+  {
+    "draft_id": "src-001-linkedin",
+    "platform": "linkedin",
+    "title": "Why your onboarding email gets ignored",
+    "scheduled_for": "2027-01-05 09:00",
+    "publish_mode": "mock_disabled",
+    "published": false,
+    "note": "Schedule record only. Nothing was posted; a human publishes, or a reviewed platform API integration is added later."
+  },
+  {
+    "draft_id": "src-001-x_thread",
+    "platform": "x_thread",
+    "title": "Why your onboarding email gets ignored",
+    "scheduled_for": "2027-01-05 12:30",
+    "publish_mode": "mock_disabled",
+    "published": false,
+    "note": "Schedule record only. Nothing was posted; a human publishes, or a reviewed platform API integration is added later."
+  },
+  {
+    "draft_id": "src-002-linkedin",
+    "platform": "linkedin",
+    "title": "A weekly content review that takes 30 minutes",
+    "scheduled_for": "2027-01-06 09:00",
+    "publish_mode": "mock_disabled",
+    "published": false,
+    "note": "Schedule record only. Nothing was posted; a human publishes, or a reviewed platform API integration is added later."
+  },
+  {
+    "draft_id": "src-002-newsletter",
+    "platform": "newsletter",
+    "title": "A weekly content review that takes 30 minutes",
+    "scheduled_for": "2027-01-05 08:00",
+    "publish_mode": "mock_disabled",
+    "published": false,
+    "note": "Schedule record only. Nothing was posted; a human publishes, or a reviewed platform API integration is added later."
+  },
+  {
+    "draft_id": "src-003-x_thread",
+    "platform": "x_thread",
+    "title": "Repurpose one article without sounding like a robot",
+    "scheduled_for": "2027-01-06 12:30",
+    "publish_mode": "mock_disabled",
+    "published": false,
+    "note": "Schedule record only. Nothing was posted; a human publishes, or a reviewed platform API integration is added later."
+  }
+]

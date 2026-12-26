@@ -22,6 +22,14 @@ Design principles
 5. **Idempotent by construction.**  A deterministic idempotency key derived
    from channel + conversation + message id lets n8n safely retry webhook
    deliveries without sending duplicate replies.
+6. **Order status is disclosed only after identity checks.**  The mock
+   Shopify lookup in this demo releases a status only when the order
+   number *and* the e-mail on the order both match; a mismatch returns a
+   generic refusal that does not confirm whether the order exists.
+7. **Handoffs are triaged, and the customer is never left silent.**  Every
+   human ticket gets a priority (amount / VIP / damage / refund signals)
+   and a customer-facing fallback acknowledgement, including when the
+   automation itself fails.
 
 This is a DEMO built with synthetic data.  It contains no client data and
 makes no claim about any real store's results.
@@ -52,6 +60,13 @@ class Intent(str, Enum):
 class Action(str, Enum):
     AUTO_REPLY = "auto_reply"
     HUMAN_HANDOFF = "human_handoff"
+
+
+class TicketPriority(str, Enum):
+    URGENT = "urgent"
+    HIGH = "high"
+    NORMAL = "normal"
+    LOW = "low"
 
 
 # Intents that must never be auto-answered, regardless of confidence.
@@ -183,11 +198,19 @@ class RoutingResult:
     order_number: Optional[str] = None
     idempotency_key: str = ""
     audit: dict[str, Any] = field(default_factory=dict)
+    # Handoff triage: set only when a human ticket is created.
+    priority: Optional[TicketPriority] = None
+    # Customer-facing acknowledgement for handoffs/failures, so the
+    # customer hears something honest instead of silence.  This is not
+    # an answer to their question and never contains order data.
+    fallback_reply: Optional[str] = None
+    order_verified: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["action"] = self.action.value
         data["intent"] = self.intent.value
+        data["priority"] = self.priority.value if self.priority else None
         return data
 
 
@@ -201,6 +224,141 @@ def load_knowledge_base(path: str | Path) -> dict[Intent, KnowledgeEntry]:
         )
         for item in raw
     }
+
+
+# ---------------------------------------------------------------------------
+# Mock Shopify order lookup (synthetic data only)
+#
+# This stands in for the Shopify Admin API "get order" call a production
+# workflow would make.  The security rule is the point of the demo: a
+# status is released only when BOTH the order number and the e-mail on
+# the order match what the customer supplied.  Any mismatch returns the
+# same generic failure, so the bot never confirms whether an order
+# number exists -- that would leak other customers' order data.
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MockOrder:
+    order_number: str
+    email: str
+    status: str  # e.g. "shipped", "delivered", "processing"
+    status_detail: str  # human-readable synthetic detail
+    total_usd: float = 0.0
+    customer_tier: str = "standard"
+
+
+class MockShopifyOrderStore:
+    """In-memory stand-in for a Shopify order lookup.  Demo data only."""
+
+    def __init__(self, orders: Iterable[MockOrder]) -> None:
+        self._by_number = {order.order_number: order for order in orders}
+
+    @classmethod
+    def from_json(cls, path: str | Path) -> "MockShopifyOrderStore":
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        return cls(
+            MockOrder(
+                order_number=str(item["order_number"]),
+                email=str(item["email"]),
+                status=str(item["status"]),
+                status_detail=str(item["status_detail"]),
+                total_usd=float(item.get("total_usd", 0.0)),
+                customer_tier=str(item.get("customer_tier", "standard")),
+            )
+            for item in raw
+        )
+
+    def lookup(
+        self, order_number: Optional[str], email: Optional[str]
+    ) -> Optional[MockOrder]:
+        """Return the order only if number AND e-mail both match."""
+        if not order_number or not email:
+            return None
+        order = self._by_number.get(str(order_number).strip())
+        if order is None:
+            return None
+        if order.email.strip().lower() != email.strip().lower():
+            return None
+        return order
+
+
+def extract_email(text: str) -> Optional[str]:
+    match = _EMAIL_RE.search(text)
+    return match.group(0) if match else None
+
+
+# ---------------------------------------------------------------------------
+# Handoff triage + customer fallback
+# ---------------------------------------------------------------------------
+
+# Signals that something is physically wrong with a delivered order.
+_DAMAGE_SIGNALS = ("damaged", "wrong item", "never arrived", "broken", "torn")
+# Order value at/above which a ticket jumps the queue (demo threshold).
+HIGH_VALUE_USD = 100.0
+
+
+def compute_ticket_priority(
+    text: str,
+    intent: Intent,
+    *,
+    customer_tier: str = "standard",
+    order_total_usd: Optional[float] = None,
+) -> TicketPriority:
+    """Grade a human ticket from amount / VIP / damage / refund signals.
+
+    urgent: chargeback, or a damaged/wrong/missing order that is also
+            high-value or from a VIP customer.
+    high:   any complaint (refund included), or VIP / high-value ticket.
+    low:    routine information questions a human only handles because
+            no approved answer exists yet.
+    normal: everything else (human requests, unknowns, low confidence).
+    """
+    lowered = text.lower()
+    damaged = any(signal in lowered for signal in _DAMAGE_SIGNALS)
+    vip = customer_tier.strip().lower() == "vip"
+    high_value = order_total_usd is not None and order_total_usd >= HIGH_VALUE_USD
+    if "chargeback" in lowered:
+        return TicketPriority.URGENT
+    if intent is Intent.COMPLAINT and damaged and (vip or high_value):
+        return TicketPriority.URGENT
+    if intent is Intent.COMPLAINT or vip or high_value:
+        return TicketPriority.HIGH
+    if intent in (Intent.SIZING, Intent.SHIPPING, Intent.PRODUCT_INFO,
+                  Intent.RETURNS_EXCHANGE):
+        return TicketPriority.LOW
+    return TicketPriority.NORMAL
+
+
+_FALLBACK_BY_PRIORITY = {
+    TicketPriority.URGENT: (
+        "I'm sorry about this -- I've flagged your message as urgent and a "
+        "teammate will pick it up first. You don't need to repeat anything."
+    ),
+    TicketPriority.HIGH: (
+        "Thanks for flagging this. I've passed it to a teammate as a "
+        "priority and they'll reply here shortly."
+    ),
+    TicketPriority.NORMAL: (
+        "Thanks for your message. A teammate will reply here shortly -- "
+        "I've passed along everything you wrote."
+    ),
+    TicketPriority.LOW: (
+        "Thanks for asking. I don't have an approved answer for that yet, "
+        "so a teammate will reply here shortly."
+    ),
+}
+
+# Sent when the automation itself errors, so a system failure never
+# leaves the customer staring at silence.
+SYSTEM_FAILURE_FALLBACK = (
+    "Sorry -- something went wrong on our side just now. Your message "
+    "has been saved and a teammate will reply here shortly."
+)
+
+
+def fallback_reply_for(priority: TicketPriority) -> str:
+    return _FALLBACK_BY_PRIORITY[priority]
 
 
 def idempotency_key(channel: str, conversation_id: str, message_id: str) -> str:
@@ -218,18 +376,36 @@ def route_message(
     conversation_id: str = "demo-conversation",
     message_id: str = "demo-message",
     order_lookup_verified: bool = False,
+    order_store: Optional[MockShopifyOrderStore] = None,
+    customer_email: Optional[str] = None,
+    customer_tier: str = "standard",
+    order_total_usd: Optional[float] = None,
 ) -> RoutingResult:
     """Decide whether ``text`` may be auto-answered or needs a human.
 
-    ``order_lookup_verified`` represents the n8n step that calls the store's
-    order API.  Until that call succeeds, order questions are escalated:
+    Order-status answers are gated three ways: an order number, the
+    e-mail on the order, and a successful lookup.  Pass ``order_store``
+    (the mock Shopify lookup) to run that check here; the legacy
+    ``order_lookup_verified`` flag models an external lookup that has
+    already succeeded.  With neither, order questions are escalated:
     the workflow must never invent a delivery status.
     """
     intent, confidence, phrases = classify(text)
     order_number = extract_order_number(text)
+    email = customer_email or extract_email(text)
     key = idempotency_key(channel, conversation_id, message_id)
+    priority = compute_ticket_priority(
+        text, intent, customer_tier=customer_tier,
+        order_total_usd=order_total_usd,
+    )
 
-    def result(action: Action, reason: str, reply: Optional[str] = None) -> RoutingResult:
+    def result(
+        action: Action,
+        reason: str,
+        reply: Optional[str] = None,
+        order_verified: bool = False,
+    ) -> RoutingResult:
+        handoff = action is Action.HUMAN_HANDOFF
         return RoutingResult(
             action=action,
             intent=intent,
@@ -238,6 +414,9 @@ def route_message(
             reply=reply,
             order_number=order_number,
             idempotency_key=key,
+            priority=priority if handoff else None,
+            fallback_reply=fallback_reply_for(priority) if handoff else None,
+            order_verified=order_verified,
             audit={
                 "channel": channel,
                 "conversation_id": conversation_id,
@@ -245,6 +424,8 @@ def route_message(
                 "matched_phrases": phrases,
                 "message_redacted": redact_pii(text),
                 "order_lookup_verified": order_lookup_verified,
+                "order_verified": order_verified,
+                "priority": priority.value if handoff else None,
             },
         )
 
@@ -262,20 +443,54 @@ def route_message(
         return result(Action.HUMAN_HANDOFF, "no approved knowledge-base entry")
     if entry.requires_order_number and not order_number:
         return result(Action.HUMAN_HANDOFF, "order number missing")
-    if intent is Intent.ORDER_STATUS and not order_lookup_verified:
-        return result(
-            Action.HUMAN_HANDOFF,
-            "order lookup not verified; refusing to invent a status",
-        )
+    if intent is Intent.ORDER_STATUS:
+        if order_store is not None:
+            if not email:
+                return result(
+                    Action.HUMAN_HANDOFF,
+                    "order verification details missing",
+                )
+            order = order_store.lookup(order_number, email)
+            if order is None:
+                # Generic on purpose: never confirm the order exists.
+                return result(
+                    Action.HUMAN_HANDOFF,
+                    "order verification failed; refusing to disclose status",
+                )
+            reply = (
+                f"Thanks for checking in. Order {order.order_number} is "
+                f"{order.status}: {order.status_detail} If anything looks "
+                f"wrong, reply here and a teammate will help."
+            )
+            return result(
+                Action.AUTO_REPLY,
+                "order verified against mock Shopify lookup",
+                reply,
+                order_verified=True,
+            )
+        if not order_lookup_verified:
+            return result(
+                Action.HUMAN_HANDOFF,
+                "order lookup not verified; refusing to invent a status",
+            )
     reply = entry.answer
     if order_number:
         reply = reply.replace("{order_number}", order_number)
-    return result(Action.AUTO_REPLY, "approved answer, confidence sufficient", reply)
+    return result(
+        Action.AUTO_REPLY,
+        "approved answer, confidence sufficient",
+        reply,
+        order_verified=bool(
+            intent is Intent.ORDER_STATUS and order_lookup_verified
+        ),
+    )
 
 
 def route_batch(
     messages: Iterable[Mapping[str, Any]],
     knowledge_base: Mapping[Intent, KnowledgeEntry],
+    *,
+    order_store: Optional[MockShopifyOrderStore] = None,
 ) -> list[RoutingResult]:
     return [
         route_message(
@@ -285,6 +500,10 @@ def route_batch(
             conversation_id=str(message.get("conversation_id", "demo")),
             message_id=str(message.get("message_id", index)),
             order_lookup_verified=bool(message.get("order_lookup_verified", False)),
+            order_store=order_store,
+            customer_email=message.get("customer_email"),
+            customer_tier=str(message.get("customer_tier", "standard")),
+            order_total_usd=message.get("order_total_usd"),
         )
         for index, message in enumerate(messages)
     ]
@@ -302,5 +521,10 @@ def summarise(results: Iterable[RoutingResult]) -> dict[str, Any]:
             intent.value: sum(1 for r in results if r.intent is intent)
             for intent in Intent
             if any(r.intent is intent for r in results)
+        },
+        "by_priority": {
+            priority.value: sum(1 for r in results if r.priority is priority)
+            for priority in TicketPriority
+            if any(r.priority is priority for r in results)
         },
     }

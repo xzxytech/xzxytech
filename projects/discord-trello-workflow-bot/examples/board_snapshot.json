@@ -1,0 +1,37 @@
+{
+  "lists": {
+    "todo": [
+      {
+        "id": "CARD-003",
+        "title": "Review supplier invoice",
+        "assignee": "alice",
+        "due": "2026-12-30",
+        "status": "todo",
+        "created_by": "lead_lena",
+        "idempotency_key": "msg:m3"
+      }
+    ],
+    "doing": [
+      {
+        "id": "CARD-001",
+        "title": "Fix checkout login redirect",
+        "assignee": "alice",
+        "due": "2026-12-27",
+        "status": "doing",
+        "created_by": "lead_lena",
+        "idempotency_key": "msg:m1"
+      }
+    ],
+    "done": [
+      {
+        "id": "CARD-002",
+        "title": "Draft release notes",
+        "assignee": "bob",
+        "due": "2026-12-26",
+        "status": "done",
+        "created_by": "lead_lena",
+        "idempotency_key": "msg:m2"
+      }
+    ]
+  }
+}
