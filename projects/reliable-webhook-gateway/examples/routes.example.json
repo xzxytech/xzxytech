@@ -1,0 +1,14 @@
+{
+  "stripe": {
+    "secret": "replace-with-stripe-style-signing-secret",
+    "downstream_url": "https://internal.example.com/hooks/stripe",
+    "downstream_secret": "replace-with-internal-signing-secret",
+    "allowed_event_types": ["payment.succeeded", "payment.failed"],
+    "timeout_seconds": 10
+  },
+  "shopify": {
+    "secret": "replace-with-shopify-signing-secret",
+    "downstream_url": "https://internal.example.com/hooks/shopify",
+    "allowed_event_types": ["orders/create", "orders/paid"]
+  }
+}

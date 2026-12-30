@@ -1,0 +1,29 @@
+Company Name,Website,Industry,Country,City,Employees,Contact Page,Source URL,Contact Email,Notes
+Northwind Logistics Inc.,https://www.northwindlogistics.example,Logistics,USA,Chicago,120,northwindlogistics.example/contact,https://directory.example/northwind,jane.doe@northwindlogistics.example,SYNTHETIC example company
+NORTHWIND LOGISTICS,www.northwindlogistics.example/about,Logistics,United States,,51-200,,https://expo.example/northwind-2026,,SYNTHETIC duplicate by domain
+Blue Peak Software Ltd,bluepeaksoftware.example,SaaS,UK,London,45,https://bluepeaksoftware.example/contact-us,https://directory.example/blue-peak,,SYNTHETIC
+Blue Peak Software,https://bluepeaksoftware.example,SaaS,United Kingdom,London,,,,,SYNTHETIC duplicate by domain
+Cedar & Stone Construction LLC,cedarstone.example,Construction,US,Austin,"11-50",cedarstone.example/contact,https://chamber.example/cedar-stone,,SYNTHETIC
+Cedar and Stone Construction,,Construction,USA,Austin,25,,, ,SYNTHETIC duplicate by name+country no website
+Harbor Fresh Foods Inc,harborfresh.example,Food Manufacturing,Canada,Toronto,300,harborfresh.example/contact,https://directory.example/harbor-fresh,,SYNTHETIC
+Summit Dental Group,summitdental.example,Healthcare,USA,Denver,18,summitdental.example/contact,https://directory.example/summit-dental,,SYNTHETIC
+Orchard Lane Retail,orchardlane.example,Retail,Australia,Sydney,8,,https://directory.example/orchard-lane,,SYNTHETIC missing contact page
+Pinnacle Legal Partners,pinnaclelegal.example,Legal Services,USA,New York,60,pinnaclelegal.example/contact,,,SYNTHETIC missing source
+Alpine Solar GmbH,alpinesolar.example,Renewable Energy,Germany,Munich,210,alpinesolar.example/kontakt,https://directory.example/alpine-solar,,SYNTHETIC
+Maison Lumiere SAS,maisonlumiere.example,Interior Design,France,Paris,14,maisonlumiere.example/contact,https://directory.example/maison-lumiere,,SYNTHETIC
+Kite & Co Marketing,kiteandco.example,Marketing Agency,UK,Manchester,unknown,kiteandco.example/contact,https://directory.example/kite-co,,SYNTHETIC unknown size
+Riverbend Manufacturing,riverbendmfg.example,Manufacturing,USA,Cleveland,850,riverbendmfg.example/contact,https://directory.example/riverbend,,SYNTHETIC
+Golden Gate Realty,goldengaterealty.example,Real Estate,USA,San Francisco,35,goldengaterealty.example/contact,https://directory.example/golden-gate,,SYNTHETIC
+Tiny Sprout Studio,tinysprout.example,Design Studio,Canada,Vancouver,3,,,,SYNTHETIC sparse row
+No Website Bakery,,Bakery,USA,Portland,12,,https://directory.example/no-website-bakery,,SYNTHETIC no website
+LinkedIn Only Consulting,https://www.linkedin.com/company/synthetic-consulting,Consulting,USA,Boston,20,,https://directory.example/linkedin-only,,SYNTHETIC platform domain not own website
+Broken Domain Traders,htp://broken_domain,Wholesale,India,Mumbai,40,,, ,SYNTHETIC invalid domain
+IP Address Hosting,192.168.10.25,IT Services,USA,Dallas,22,,, ,SYNTHETIC IP instead of domain
+,,,,,,,,,
+Sakura Robotics KK,sakurarobotics.example,Robotics,Japan,Osaka,480,sakurarobotics.example/contact,https://directory.example/sakura-robotics,,SYNTHETIC
+Sakura Robotics,sakurarobotics.example/en,Robotics,Japan,,501-1000,,https://expo.example/sakura,,SYNTHETIC duplicate with conflicting size
+Polar Air HVAC,polarairhvac.example,HVAC,USA,Minneapolis,27,polarairhvac.example/contact,https://directory.example/polar-air,,SYNTHETIC
+Desert Bloom Landscaping,desertbloom.example,Landscaping,USA,Phoenix,9,desertbloom.example/contact,https://directory.example/desert-bloom,,SYNTHETIC
+Fjord Marine AS,fjordmarine.example,Marine Equipment,Norway,Bergen,75,fjordmarine.example/contact,https://directory.example/fjord-marine,,SYNTHETIC
+Andes Coffee Exporters,andescoffee.example,Food & Beverage,Colombia,Bogota,150,andescoffee.example/contacto,https://directory.example/andes-coffee,,SYNTHETIC
+Mystery Ventures,,,,,,,,,SYNTHETIC name only

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "supplier-verification-tool"
+version = "0.1.0"
+description = "China supplier verification report generator: three-name consistency check, red/yellow/green risk scoring, Excel + English due-diligence reports for 1688/Alibaba sourcing"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["supplier-verification", "china-sourcing", "due-diligence", "1688", "alibaba", "procurement", "risk-scoring"]
+dependencies = []
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
+
+[project.scripts]
+supplier-verification = "supplier_verification.cli:main"
+
+[tool.setuptools]
+packages = ["supplier_verification"]

@@ -1,0 +1,3 @@
+# Core tool is standard-library only.
+# openpyxl is needed only for the .xlsx workbook (CSV fallback otherwise).
+openpyxl>=3.1

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "b2b-lead-list-validator"
+version = "1.0.0"
+description = "B2B lead list builder & validator: clean, deduplicate and grade company lists (public company-level data only, no scraping, no personal emails)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = [
+    "b2b", "lead-list", "lead-generation", "data-cleaning",
+    "deduplication", "data-quality", "crm", "prospect-list",
+]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+leadlist = "b2b_lead_list.cli:main"
+
+[tool.setuptools]
+packages = ["b2b_lead_list"]

@@ -1,0 +1,43 @@
+id,source_en,target_zh
+ui-001,Open Settings to update your profile.,打开设置，更新您的个人资料。
+promo-002,Save 20% on your first order today.,今天首单立省15%。
+spec-003,The battery lasts 30 percent longer than before.,电池续航比之前长百分之三十。
+checkout-004,"Total: $49.99, including taxes and fees.",总计：44.99美元（含税费）。
+refund-005,Your refund of $25 will arrive within five business days.,您的25美元退款将在五个工作日内到账。
+promo-006,"The offer ends on October 10, 2026.",优惠将于2026年10月1日结束。
+sub-007,"Your subscription renews on March 3, 2027.",您的订阅将于2027年3月3日续订。
+checkout-008,Go to checkout to complete your purchase.,前往结算台完成购买。
+ui-009,Change your language in Settings.,在设定中更改语言。
+account-010,Your account has been verified successfully.,您的账户已成功验证。
+account-011,Update your account email address.,更新您的帐户电子邮箱。
+order-012,"Thank you for your order, we will ship it soon.","感谢您的订单, 我们会尽快发货。"
+ui-013,"Click ""Confirm"" to continue (required).",点击"确认"继续（必填）。
+order-014,Please check your order status in the app.,請在應用程式中查看訂單狀態。
+auth-015,Enter the verification code we sent you.,
+auth-016,Your password has been changed.,Your password has been changed.
+msg-017,"Hello {name}, you have {count} new messages.",您好，您有新的消息，请及时查看。
+msg-018,Welcome back %s! Your balance is %d points.,欢迎回来！您的积分余额为%d分。
+order-019,"Hi {name}, your order {order_id} has shipped.",您好{name}，您的订单{order_id}已发货。
+cart-020,Add to cart,加入购物车
+cart-021,Add to cart,添加到购物篮
+ship-022,Free shipping,配送免费
+ship-023,Free shipping,配送免费
+auth-024,"If you forget your password, you can reset it by following the link in the email we send to your registered address.",忘记密码可重置。
+ui-025,Please wait while we load your data.,请您稍等片刻，我们正在为您努力加载您的全部数据信息，加载完成之后页面会自动刷新显示出来，请不要重复点击按钮，也不要关闭当前页面。
+ship-026,We will notify you by email when your package leaves our warehouse.,包裹离开我们的仓库后，我们会通过电子邮件通知您。
+plan-027,The premium plan costs $12 per month.,高级套餐每月12元。
+ship-028,Shipping to Europe costs €8.50.,配送至欧洲的费用为8.50欧元。
+team-029,You can invite up to ten team members.,您最多可以邀请八名团队成员。
+plan-030,This plan includes three user seats and unlimited projects.,此套餐包含三个用户席位和无限项目。
+help-031,Visit https://example.com/help for more information.,访问 https://example.com/support 获取更多信息。
+help-032,Contact support@example.com if you need help with your subscription.,如需订阅方面的帮助，请联系 support@example.com。
+ui-033,"Loading your dashboard, please wait...",正在加载您的仪表盘，请稍候...
+account-034,Delete account,删除账户
+cart-035,Your cart is empty. Add items to get started.,您的购物车是空的。添加商品即可开始。
+points-036,"You have earned 1,250 points this year.",您今年已获得12500积分。
+social-037,"More than 10,000 customers trust our platform.","超过10,000名客户信赖我们的平台。"
+refund-038,Refunds are processed within 14 days.,退钱将在14天内处理。
+promo-039,Use code SAVE10 to get a discount at checkout.,在结账时使用代码SAVE10即可享受折扣。
+order-040,Your order has been confirmed and is being prepared.,您的订单已确认确认，正在准备中。
+sub-041,You can cancel your subscription at any time from the billing page.,您可以随时在账单页面取消订阅。
+pay-042,Payment failed. Please try another card.,付款失败.请尝试使用其他银行卡。

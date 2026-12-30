@@ -1,0 +1,151 @@
+{
+  "meta": {
+    "buyer_country": "France (example)",
+    "product": "Memory-foam pillow (butterfly contour, 60x40x12cm)",
+    "product_keywords": [
+      "枕",
+      "家居",
+      "记忆棉",
+      "pillow"
+    ],
+    "quantity": "500 pcs",
+    "required_certifications": [
+      "OEKO-TEX"
+    ],
+    "synthetic": true
+  },
+  "suppliers": [
+    {
+      "business_scope": "记忆棉枕头、家居用品的生产与销售；货物进出口",
+      "certifications": [
+        "OEKO-TEX",
+        "ISO 9001"
+      ],
+      "claimed_type": "factory",
+      "company_name": "Shenzhen Anmian Home Products Co., Ltd.",
+      "contact_email": "sales@anmian-example.com",
+      "entity_type": "factory",
+      "founded_year": 2016,
+      "lead_time_days": 18,
+      "license_name": "深圳市安眠家居用品有限公司",
+      "moq": 200,
+      "notes": "SYNTHETIC supplier created for demonstration. Quote stated to include retail box; freight excluded.",
+      "payee_name": "深圳市安眠家居用品有限公司",
+      "payment_terms": "30% deposit, balance before shipment, T/T to company account",
+      "platform_rating": 4.8,
+      "platform_years": 8,
+      "quote_cny": 34.0,
+      "registered_capital_cny": 10000000,
+      "registration_status": "存续",
+      "sample_price_cny": 45,
+      "shop_name": "深圳市安眠家居用品有限公司",
+      "sources": [
+        "Synthetic registry extract (example)",
+        "Synthetic 1688 shop page (example)",
+        "Synthetic supplier reply (example)"
+      ],
+      "verified_fields": [
+        "license_name",
+        "founded_year",
+        "registered_capital_cny",
+        "business_scope",
+        "registration_status",
+        "shop_name"
+      ]
+    },
+    {
+      "business_scope": "海绵、记忆棉枕头加工与销售",
+      "certifications": [
+        "OEKO-TEX"
+      ],
+      "claimed_type": "factory",
+      "company_name": "Dongguan Kangning Foam Products Co., Ltd.",
+      "contact_email": "export@kangning-example.com",
+      "entity_type": "factory",
+      "founded_year": 2019,
+      "lead_time_days": 50,
+      "license_name": "东莞市康宁泡棉制品有限公司",
+      "moq": 500,
+      "notes": "SYNTHETIC supplier. Premium quote; supplier attributes it to higher-density foam (unverified).",
+      "payee_name": "东莞市康宁泡棉制品有限公司",
+      "payment_terms": "30% deposit, balance against B/L copy",
+      "platform_rating": 4.9,
+      "platform_years": 6,
+      "quote_cny": 46.0,
+      "registered_capital_cny": 2000000,
+      "registration_status": "存续",
+      "sample_price_cny": 80,
+      "shop_name": "东莞市康宁泡棉制品有限公司",
+      "sources": [
+        "Synthetic registry extract (example)",
+        "Synthetic supplier reply (example)"
+      ],
+      "verified_fields": [
+        "license_name",
+        "founded_year",
+        "registered_capital_cny",
+        "registration_status"
+      ]
+    },
+    {
+      "business_scope": "家居用品、床上用品销售",
+      "certifications": [],
+      "claimed_type": "trader",
+      "company_name": "Foshan Mengzhifang Trading Co., Ltd.",
+      "contact_email": "mengzhifang@example-qq.com",
+      "entity_type": "trader",
+      "founded_year": 2024,
+      "lead_time_days": 10,
+      "license_name": "佛山市梦之坊贸易有限公司",
+      "moq": 100,
+      "notes": "SYNTHETIC supplier. Honestly disclosed as a trader; underlying factory not yet identified.",
+      "payee_name": "佛山市梦之坊贸易有限公司",
+      "payment_terms": "50% deposit, balance before shipment",
+      "platform_rating": 4.6,
+      "platform_years": 2,
+      "quote_cny": 24.0,
+      "registered_capital_cny": 300000,
+      "registration_status": "存续",
+      "sample_price_cny": 60,
+      "shop_name": "梦之坊家居旗舰店",
+      "sources": [
+        "Synthetic 1688 shop page (example)",
+        "Synthetic supplier reply (example)"
+      ],
+      "verified_fields": [
+        "shop_name"
+      ]
+    },
+    {
+      "business_scope": "家居用品销售",
+      "certifications": [
+        "OEKO-TEX"
+      ],
+      "claimed_type": "factory",
+      "company_name": "Guangzhou Kuaijie Daily Goods Co., Ltd.",
+      "contact_email": "sales@kuaijie-example.com",
+      "entity_type": "unknown",
+      "founded_year": 2026,
+      "lead_time_days": 12,
+      "license_name": "广州市快捷日用品有限公司",
+      "moq": 50,
+      "notes": "SYNTHETIC supplier. Commercial terms look easy, but the payee is a private individual and the entity is brand-new.",
+      "payee_name": "张伟",
+      "payment_terms": "30% deposit, balance before shipment",
+      "platform_rating": 4.2,
+      "platform_years": 1.5,
+      "quote_cny": 16.0,
+      "registered_capital_cny": 80000,
+      "registration_status": "存续",
+      "sample_price_cny": 25,
+      "shop_name": "快捷优选家居店",
+      "sources": [
+        "Synthetic 1688 shop page (example)",
+        "Synthetic supplier reply (example)"
+      ],
+      "verified_fields": [
+        "shop_name"
+      ]
+    }
+  ]
+}

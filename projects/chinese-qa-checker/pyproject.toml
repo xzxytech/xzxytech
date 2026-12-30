@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chinese-qa-checker"
+version = "0.1.0"
+description = "Simplified Chinese localization QA checker: translation QA / i18n pre-check for numbers, terminology, placeholders, punctuation and Traditional-character leaks (EN -> zh-CN)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["chinese", "localization", "l10n", "i18n", "translation-qa",
+            "zh-cn", "simplified-chinese", "qa", "glossary", "terminology"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Chinese (Simplified)",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Internationalization",
+    "Topic :: Software Development :: Localization",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.scripts]
+chinese-qa-checker = "chinese_qa_checker.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/"
+Issues = "https://github.com/"
+
+[tool.setuptools.packages.find]
+where = ["src"]

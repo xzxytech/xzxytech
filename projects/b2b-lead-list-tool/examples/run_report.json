@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "input_rows": 28,
+    "blank_rows_skipped": 1,
+    "records_after_dedupe": 23,
+    "duplicates_merged": 4,
+    "duplicate_groups": 4,
+    "grade_counts": {
+      "A": 16,
+      "B": 4,
+      "C": 3
+    },
+    "average_completeness": 88.6,
+    "dropped_personal_columns": [
+      "Contact Email"
+    ],
+    "unmapped_columns_ignored": [],
+    "live_check": false,
+    "verification_date": "2026-12-30"
+  },
+  "merge_log": [
+    {
+      "company_name": "Northwind Logistics Inc.",
+      "domain": "northwindlogistics.example",
+      "merged_rows": [
+        1,
+        2
+      ],
+      "kept_row": 1,
+      "conflicts": []
+    },
+    {
+      "company_name": "Blue Peak Software Ltd",
+      "domain": "bluepeaksoftware.example",
+      "merged_rows": [
+        3,
+        4
+      ],
+      "kept_row": 3,
+      "conflicts": []
+    },
+    {
+      "company_name": "Cedar & Stone Construction LLC",
+      "domain": "cedarstone.example",
+      "merged_rows": [
+        5,
+        6
+      ],
+      "kept_row": 5,
+      "conflicts": []
+    },
+    {
+      "company_name": "Sakura Robotics KK",
+      "domain": "sakurarobotics.example",
+      "merged_rows": [
+        22,
+        23
+      ],
+      "kept_row": 22,
+      "conflicts": [
+        "company_size: kept '201-500', also saw '501-1,000'"
+      ]
+    }
+  ]
+}
