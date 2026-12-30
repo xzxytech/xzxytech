@@ -1,0 +1,12 @@
+issue_type,order_id,order_amount,payment_amount,difference,detail
+partial_payment,ORD-1008,99.00,50.00,-49.00,paid 50.00 of 99.00; short by 49.00
+overpaid,ORD-1009,42.00,45.00,3.00,paid 45.00 against an order of 42.00; over by 3.00
+unmatched,ORD-1006,15.99,,-15.99,no payment carries this order_id
+unmatched,ORD-1011,27.30,,-27.30,no payment carries this order_id
+unmatched_payment,,,15.99,,payment has no matching order; suggested for order ORD-1006 (score 79) — needs human confirmation
+unmatched_payment,ORD-101I,,27.30,,payment has no matching order; suggested for order ORD-1011 (score 92) — needs human confirmation
+unmatched_payment,ORD-9999,,77.00,,payment has no matching order
+duplicate_order,ORD-1010,,150.00,,"order_id already seen on row 10 (identical amount); first row kept, this row excluded from totals"
+duplicate_payment,ORD-1014,,200.00,,"payment_id 'PAY-1014' already seen (row 13); excluded from totals — if this is a genuine second payment, give it a distinct payment_id in the export"
+suggested_match_needs_review,ORD-1011,27.30,27.30,0.00,"amount matches within tolerance; dates 1 day(s) apart (window 7); order ids look alike ('ORD-1011' vs 'ORD-101I', edit distance 1). Not auto-claimed."
+suggested_match_needs_review,ORD-1006,15.99,15.99,0.00,amount matches within tolerance; dates 2 day(s) apart (window 7); payment has no order_id. Not auto-claimed.

@@ -1,0 +1,1 @@
+{"orders":{"amount":"Grand Total","channel":"Sales Channel","date":"Order Date","order_id":"Order ID"},"payments":{"amount":"Net Amount","date":"Settlement Date","fee":"Fee","order_id":"Order Reference"}}

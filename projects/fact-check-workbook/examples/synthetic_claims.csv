@@ -1,0 +1,5 @@
+claim,status,verdict,evidence_url,notes
+"The Aurora Pillow reduces snoring by 62%.",Not checked,,,"Synthetic claim — invented for this example"
+"Northwind Sleep Co. was founded in March 2019.",Checked,Supported,https://example.com/about,"Synthetic row showing a filled-in review; example.com is not evidence"
+"The pillow comes in three colours.",Not checked,,,"Synthetic claim"
+"The company treats its staff well.",Not checked,,,"Synthetic general assertion with no numeric or regulated signal"
